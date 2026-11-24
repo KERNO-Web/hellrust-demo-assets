@@ -63,9 +63,9 @@
 
     // порядок = порядок на сайте. Пустой url = строка видна, но не кликается (ждём ссылку от клиента)
     social: [
-      { name: 'Discord', hint: 'Чат и поддержка', url: 'https://discord.gg/hellrust', icon: 'ds' },
-      { name: 'ВКонтакте', hint: 'Розыгрыши и новости', url: 'https://vk.com/hellrust', icon: 'vk' },
-      { name: 'Telegram', hint: 'Вайпы и обновления', url: 'https://t.me/hellrustserver', icon: 'tg' }
+      { name: 'Discord', hint: 'Чат и поддержка', url: 'https://discord.gg/skyrust236', icon: 'ds' },
+      { name: 'ВКонтакте', hint: 'Розыгрыши и новости', url: 'https://vk.com/skyrust', icon: 'vk' },
+      { name: 'Telegram', hint: 'Вайпы и обновления', url: 'https://t.me/skyrust236', icon: 'tg' }
     ]
   };
 
@@ -904,7 +904,7 @@
   // прячем магазин с левой колонкой и рисуем на их месте свой раздел.
   // шаблон при загрузке переписывает адрес и срезает #stats; запоминаем, с чем открыли, и возвращаем
   var BOOT = { hash: location.hash, t: Date.now() };
-  var PG = { stats: { q: '', sort: 'kills', shown: 25 }, bans: { q: '', only: 'all', shown: 25 }, data: {}, busy: {} };
+  var PG = { stats: { q: '', sort: 'kills', page: 0 }, bans: { q: '', only: 'all', page: 0 }, per: 25, data: {}, busy: {} };
   var STAT_COLS = [['kills', 'Убийства'], ['deaths', 'Смерти'], ['kd', 'K/D'], ['farm', 'Добыто'], ['hours', 'В игре']];
   var STAT_SORTS = [['kills', 'Убийства'], ['kd', 'K/D'], ['farm', 'Добыча'], ['hours', 'Время']];
   var MON3 = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -965,7 +965,7 @@
           var res = j.results || [];
           res.forEach(function (b) {
             var end = b.unban_time || b.expired_at || 0;
-            out.push({ name: (b.player && b.player.steam_name) || b.steam_id, steamid: b.steam_id, reason: b.reason || '',
+            out.push({ name: (b.player && b.player.steam_name) || b.steam_id, steamid: b.steam_id, reason: b.reason || '', avatar: (b.player && b.player.steam_avatar) || '',
               at: b.created_at ? msk(b.created_at) : '', until: end ? msk(end) : (b.computed_is_active === false ? msk(b.created_at || Date.now()) : '') });
           });
           return res.length && res.length >= (j.limit || res.length) && n < 19 ? page(n + 1) : out;
@@ -1004,37 +1004,50 @@
           '<input type="search" autocomplete="off" spellcheck="false" placeholder="Ник или SteamID"></label>' + seg +
       '</div>' +
       '<div class="hr-page__body"></div>' +
-      '<button type="button" class="hr-page__more" hidden>Показать ещё</button>' +
+      '<nav class="hr-pager" aria-label="Страницы" hidden></nav>' +
       '<p class="hr-page__note" hidden></p>' +
     '</section>');
     var q = box.querySelector('input[type="search"]'), qt = 0;
     q.value = st.q;
-    q.addEventListener('input', function () { clearTimeout(qt); qt = setTimeout(function () { st.q = q.value.trim(); st.shown = 25; renderPage(k, box); }, 120); });
+    q.addEventListener('input', function () { clearTimeout(qt); qt = setTimeout(function () { st.q = q.value.trim(); st.page = 0; renderPage(k, box); }, 120); });
     box.querySelectorAll('.hr-seg input').forEach(function (r) {
-      r.addEventListener('change', function () { if (k === 'stats') st.sort = r.value; else st.only = r.value; st.shown = 25; renderPage(k, box); });
+      r.addEventListener('change', function () { if (k === 'stats') st.sort = r.value; else st.only = r.value; st.page = 0; renderPage(k, box); });
     });
-    box.querySelector('.hr-page__more').addEventListener('click', function () { st.shown += 25; renderPage(k, box); });
+    box.querySelector('.hr-pager').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-p]'); if (!b || b.disabled) return;
+      st.page = +b.getAttribute('data-p'); renderPage(k, box);
+      var top = box.getBoundingClientRect().top + window.pageYOffset - 90;
+      window.scrollTo({ top: top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
     return box;
   }
 
   function renderPage(k, box) {
     var D = PG.data[k], st = PG[k], body = box.querySelector('.hr-page__body');
-    var sub = box.querySelector('.hr-page__sub'), more = box.querySelector('.hr-page__more'), note = box.querySelector('.hr-page__note');
+    var sub = box.querySelector('.hr-page__sub'), more = box.querySelector('.hr-pager'), note = box.querySelector('.hr-page__note');
     if (!D) { body.innerHTML = '<p class="hr-page__empty">Загружаем…</p>'; return; }
     note.hidden = !D.demo;
     note.textContent = D.demo ? 'Здесь пример данных. Таблица заполнится с сервера, когда подключим плагин.' : '';
     if (D.error) { body.innerHTML = '<p class="hr-page__empty">Не получилось загрузить данные с сервера. Обнови страницу через минуту.</p>'; more.hidden = true; sub.textContent = ''; return; }
+    var pages = 1;
+    // аватар Steam (RustApp отдаёт steam_avatar); под картинкой первая буква ника — видна, пока грузится или если ссылка битая
+    var ava = function (r) {
+      var u = String(r.avatar || '').replace(/_full\.jpg$/, '_medium.jpg');
+      return '<i class="hr-ava" aria-hidden="true">' + esc(String(r.name || '?').trim().charAt(0).toUpperCase() || '?') +
+        (/^https:\/\//.test(u) ? '<img src="' + esc(u) + '" alt="" loading="lazy" width="36" height="36" onerror="this.remove()">' : '') + '</i>';
+    };
     var q = st.q.toLowerCase(), hit = function (r) { return !q || String(r.name || '').toLowerCase().indexOf(q) > -1 || String(r.steamid || '').indexOf(q) > -1; };
     var html, list, total;
+    var fixPage = function () { pages = Math.max(1, Math.ceil(total / PG.per)); if (st.page > pages - 1) st.page = pages - 1; };
     if (k === 'stats') {
       var all = D.rows.map(function (r) {
-        var o = { name: String(r.name || '—'), steamid: String(r.steamid || ''), kills: +r.kills || 0, deaths: +r.deaths || 0, hours: +r.hours || 0, farm: +r.farm || 0 };
+        var o = { avatar: r.avatar || '', name: String(r.name || '—'), steamid: String(r.steamid || ''), kills: +r.kills || 0, deaths: +r.deaths || 0, hours: +r.hours || 0, farm: +r.farm || 0 };
         o.kd = o.deaths ? o.kills / o.deaths : o.kills;
         return o;
       }).sort(function (a, b) { return b[st.sort] - a[st.sort] || b.kills - a.kills; });
       all.forEach(function (r, i) { r.rank = i + 1; });
       sub.textContent = all.length + ' ' + plural(all.length, 'игрок', 'игрока', 'игроков') + ' за текущий вайп';
-      list = all.filter(hit); total = list.length;
+      list = all.filter(hit); total = list.length; fixPage();
       var alt = st.sort === 'kills' ? 'kd' : 'kills';
       var cell = function (c, r) {
         var v = c === 'kd' ? r.kd.toFixed(2).replace('.', ',') : c === 'hours' ? fmtN(r.hours) + ' ч' : fmtN(r[c]);
@@ -1044,27 +1057,27 @@
         STAT_COLS.map(function (c) {
           return '<th scope="col" class="hr-num' + (c[0] === st.sort ? ' is-on" aria-sort="descending' : '') + (c[0] === alt ? ' is-alt' : '') + '">' + c[1] + '</th>';
         }).join('') + '</tr></thead><tbody>' +
-        list.slice(0, st.shown).map(function (r) {
+        list.slice(st.page * PG.per, (st.page + 1) * PG.per).map(function (r) {
           return '<tr' + (r.rank <= 3 ? ' class="is-top"' : '') + '><td class="hr-c-rank">' + r.rank + '</td>' +
-            '<td class="hr-c-name"><b>' + esc(r.name) + '</b><span>' + esc(r.steamid) + '</span></td>' +
+            '<td class="hr-c-name"><div class="hr-who">' + ava(r) + '<div><b>' + esc(r.name) + '</b><span>' + esc(r.steamid) + '</span></div></div></td>' +
             STAT_COLS.map(function (c) { return cell(c[0], r); }).join('') + '</tr>';
         }).join('') + '</tbody></table>';
     } else {
       var now = Date.now();
       var rows = D.rows.map(function (r) {
         var at = parseMsk(r.at), un = r.until ? parseMsk(r.until) : null;
-        return { name: String(r.name || '—'), steamid: String(r.steamid || ''), reason: String(r.reason || ''), admin: String(r.admin || ''),
+        return { avatar: r.avatar || '', name: String(r.name || '—'), steamid: String(r.steamid || ''), reason: String(r.reason || ''), admin: String(r.admin || ''),
           at: at, until: un, active: !un || un.getTime() > now };
       }).sort(function (a, b) { return (b.at ? b.at.getTime() : 0) - (a.at ? a.at.getTime() : 0); });
       var act = rows.filter(function (r) { return r.active; }).length;
       sub.textContent = 'Действуют ' + act + ' из ' + rows.length;
-      list = rows.filter(function (r) { return hit(r) && (st.only === 'all' || (st.only === 'active') === r.active); }); total = list.length;
+      list = rows.filter(function (r) { return hit(r) && (st.only === 'all' || (st.only === 'active') === r.active); }); total = list.length; fixPage();
       var adm = rows.some(function (r) { return r.admin; });
       html = '<table class="hr-table hr-table--bans"><thead><tr><th scope="col">Игрок</th><th scope="col">Причина</th><th scope="col">Срок</th><th scope="col">Выдан</th>' + (adm ? '<th scope="col">Админ</th>' : '') + '</tr></thead><tbody>' +
-        list.slice(0, st.shown).map(function (r) {
+        list.slice(st.page * PG.per, (st.page + 1) * PG.per).map(function (r) {
           var term = !r.until ? 'Навсегда' : (r.active ? 'до ' : 'истёк ') + shortDate(r.until);
           return '<tr' + (r.active ? '' : ' class="is-over"') + '>' +
-            '<td class="hr-c-name"><b>' + esc(r.name) + '</b><span>' + esc(r.steamid) + '</span></td>' +
+            '<td class="hr-c-name"><div class="hr-who">' + ava(r) + '<div><b>' + esc(r.name) + '</b><span>' + esc(r.steamid) + '</span></div></div></td>' +
             '<td class="hr-c-reason">' + esc(r.reason) + '</td>' +
             '<td class="hr-c-term' + (r.until ? '' : ' is-perm') + '">' + term + '</td>' +
             '<td class="hr-c-at" data-label="Выдан">' + (r.at ? shortDate(r.at) : '—') + '</td>' +
@@ -1072,7 +1085,17 @@
         }).join('') + '</tbody></table>';
     }
     body.innerHTML = total ? html : '<p class="hr-page__empty">' + (st.q ? 'Никого не нашли по запросу «' + esc(st.q) + '».' : 'Пока пусто.') + '</p>';
-    more.hidden = total <= st.shown;
+    more.hidden = pages < 2;
+    if (pages > 1) {
+      var cur = st.page, nums = [];
+      for (var i = 0; i < pages; i++) if (i === 0 || i === pages - 1 || Math.abs(i - cur) <= 1) nums.push(i);
+      var h = '<button type="button" class="hr-pager__arr" data-p="' + (cur - 1) + '"' + (cur ? '' : ' disabled') + ' aria-label="Назад">‹</button>', prev = -1;
+      nums.forEach(function (n) {
+        if (n - prev > 1) h += '<span class="hr-pager__gap">…</span>';
+        h += '<button type="button" data-p="' + n + '"' + (n === cur ? ' aria-current="page"' : '') + '>' + (n + 1) + '</button>'; prev = n;
+      });
+      more.innerHTML = h + '<button type="button" class="hr-pager__arr" data-p="' + (cur + 1) + '"' + (cur < pages - 1 ? '' : ' disabled') + ' aria-label="Дальше">›</button>';
+    } else more.innerHTML = '';
   }
 
   function navTabs() {
