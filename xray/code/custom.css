@@ -330,6 +330,10 @@ body::after {
 .xr-tube::after { content: ""; position: absolute; left: 5px; top: 6px; bottom: 10px; width: 4px; border-radius: 4px; background: linear-gradient(180deg, rgba(255, 255, 255, .35), transparent); }
 .xr-bonus__step b { font: 700 18px/1 var(--xr-display); color: var(--xr-brass); }
 .xr-bonus__step span { font: 500 12px/1.2 var(--xr-ui); color: var(--xr-dim); white-space: nowrap; }
+/* 4 и больше ступеней: плотнее, чтобы влезали в боковую колонку */
+.xr-bonus__list:has(> :nth-child(4)) { gap: 4px; }
+.xr-bonus__list:has(> :nth-child(4)) .xr-bonus__step b { font-size: 15px; }
+.xr-bonus__list:has(> :nth-child(4)) .xr-bonus__step span { font-size: 10.5px; letter-spacing: -.01em; }
 
 /* ---------- витрина и блоки у неё ----------
    Компьютер (от 1180 px): три колонки, как у Time Rust — слева шапка-колонка (лого, меню, вход) и соцсети,
