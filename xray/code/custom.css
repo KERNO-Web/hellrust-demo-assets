@@ -460,7 +460,7 @@ body::after {
 .Search-module__input::placeholder { color: var(--xr-mute); }
 
 /* сетка: все карточки одного размера, около 200 px, как у Time Rust (в центре 3–4 в ряд) */
-.Products-module__wrapper { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin: 0; padding: 0; perspective: 1200px; }
+.Products-module__wrapper { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; margin: 0; padding: 0; }
 .Product-module__wrapper {
   --c: var(--xr-acid);
   position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr;
