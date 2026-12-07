@@ -634,8 +634,10 @@
       return { x: rnd(0, W), y: any ? rnd(0, H) : H + 8, r: rnd(.6, 2.2), vx: rnd(-.07, .07), vy: -rnd(.05, .3), ph: rnd(0, 6.3), c: k < .14 ? BRASS : k < .3 ? MINT : LIME };
     }
     function size() {
-      var d = Math.min(window.devicePixelRatio || 1, 1.5);
-      W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
+      // холст не больше ~2 млн точек: на 4K и ретине пыль чуть мягче, зато каждый кадр в 2–4 раза дешевле
+      W = window.innerWidth; H = window.innerHeight;
+      var d = Math.min(window.devicePixelRatio || 1, 1.25, Math.sqrt(2.1e6 / Math.max(1, W * H)));
+      cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0);
       var want = Math.round(Math.min(120, W * H / (COARSE.matches ? 22000 : 15000)));
       while (motes.length < want) motes.push(mote(true));
       motes.length = want;
@@ -699,12 +701,14 @@
       }
       g.globalCompositeOperation = 'source-over';
     }
-    // на телефоне рисуем каждый второй кадр (30 в секунду) — батарея и слабые процессоры
-    var odd = false;
+    // на телефоне и во время прокрутки рисуем каждый второй кадр (30 в секунду): прокрутке достаётся больше времени
+    var odd = false, scrollAt = 0;
+    window.addEventListener('scroll', function () { scrollAt = performance.now(); }, { passive: true });
     function loop(t) {
       raf = 0; if (document.hidden) return;
       odd = !odd;
-      if (!COARSE.matches || odd || sparks.length) { emit(); draw(t || 1); }
+      var busy = COARSE.matches || (t || 0) - scrollAt < 200;
+      if (!busy || odd || (sparks.length && !COARSE.matches)) { emit(); draw(t || 1); }
       raf = requestAnimationFrame(loop);
     }
     function start() { if (!raf && !RM.matches && !document.hidden) raf = requestAnimationFrame(loop); }
