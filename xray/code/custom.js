@@ -79,6 +79,9 @@
     ban: '<path ' + S + ' d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M5.7 5.7l12.6 12.6"/>',
     search: '<path ' + S + ' d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M21 21l-6 -6"/>',
     check: '<path ' + S + ' d="M5 12l5 5l10 -10"/>',
+    ext: '<path ' + S + ' d="M12 6h-6a2 2 0 0 0 -2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-6M11 13l9 -9M15 4h5v5"/>',
+    chevL: '<path ' + S + ' d="M15 6l-6 6l6 6"/>',
+    chevR: '<path ' + S + ' d="M9 6l6 6l-6 6"/>',
     arrow: '<path ' + S + ' d="M5 12l14 0M13 18l6 -6M13 6l6 6"/>',
     box: '<path ' + S + ' d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5M12 12l8 -4.5M12 12l0 9M12 12l-8 -4.5"/>',
     x: '<path ' + S + ' d="M18 6l-12 12M6 6l12 12"/>',
@@ -802,7 +805,8 @@
   // Шаблон про них не знает: живут на главной по адресу /#stats и /#bans, витрина прячется, на её месте наш раздел.
   // Шаблон при загрузке переписывает адрес и срезает #stats — запоминаем, с чем открыли, и возвращаем
   var BOOT = { hash: location.hash, t: Date.now() };
-  var PG = { stats: { q: '', sort: 'kills', shown: 25 }, bans: { q: '', only: 'all', shown: 25 }, data: {}, busy: {} };
+  var PER = 25; // строк на странице
+  var PG = { stats: { q: '', sort: 'kills', page: 1 }, bans: { q: '', only: 'all', page: 1 }, data: {}, busy: {} };
   var STAT_COLS = [['kills', 'Убийства'], ['deaths', 'Смерти'], ['kd', 'K/D'], ['farm', 'Добыто'], ['hours', 'В игре']];
   var STAT_SORTS = [['kills', 'Убийства'], ['kd', 'K/D'], ['farm', 'Добыча'], ['hours', 'Время']];
   var MON3 = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
@@ -868,6 +872,7 @@
       PG.busy[k] = false;
       var b = document.querySelector('.xr-page[data-page="' + k + '"]');
       if (b) renderPage(k, b);
+      if (PROF.sid) renderProfile();
     });
   }
   function buildPage(k) {
@@ -881,19 +886,66 @@
           return '<label><input type="radio" name="xr-seg-' + k + '" value="' + o[0] + '"' + (cur === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>';
         }).join('') + '</fieldset></div>' +
       '<p class="xr-page__note" hidden></p><div class="xr-page__body"></div>' +
-      '<button type="button" class="xr-page__more" data-xr-liquid hidden>Показать ещё</button></section>');
+      '<nav class="xr-pager" aria-label="Страницы" hidden></nav></section>');
     var q = box.querySelector('input[type="search"]'), qt = 0;
     q.value = st.q;
-    q.addEventListener('input', function () { clearTimeout(qt); qt = setTimeout(function () { st.q = q.value.trim(); st.shown = 25; renderPage(k, box); }, 120); });
+    q.addEventListener('input', function () { clearTimeout(qt); qt = setTimeout(function () { st.q = q.value.trim(); st.page = 1; renderPage(k, box); }, 120); });
     box.querySelectorAll('.xr-seg input').forEach(function (r) {
-      r.addEventListener('change', function () { if (k === 'stats') st.sort = r.value; else st.only = r.value; st.shown = 25; renderPage(k, box); });
+      r.addEventListener('change', function () { if (k === 'stats') st.sort = r.value; else st.only = r.value; st.page = 1; renderPage(k, box); });
     });
-    box.querySelector('.xr-page__more').addEventListener('click', function () { st.shown += 25; renderPage(k, box); });
+    // страницы: листаем и поднимаемся к началу таблицы
+    box.querySelector('.xr-pager').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-p]');
+      if (!b || b.disabled) return;
+      st.page = +b.getAttribute('data-p'); renderPage(k, box);
+      var top = box.getBoundingClientRect().top + window.scrollY - 90;
+      if (window.scrollY > top) window.scrollTo({ top: top, behavior: RM.matches ? 'auto' : 'smooth' });
+    });
+    // нажали на игрока — окно профиля
+    box.querySelector('.xr-page__body').addEventListener('click', function (e) {
+      var tr = e.target.closest('tr[data-sid]');
+      if (tr) openProfile(tr.getAttribute('data-sid'));
+    });
+    box.querySelector('.xr-page__body').addEventListener('keydown', function (e) {
+      var tr = e.target.closest('tr[data-sid]');
+      if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openProfile(tr.getAttribute('data-sid')); }
+    });
     return box;
+  }
+  function normStats(D) {
+    if (D.norm) return D.norm;
+    return (D.norm = D.rows.map(function (r) {
+      var o = { name: String(r.name || '—'), steamid: String(r.steamid || ''), avatar: r.avatar || '', kills: +r.kills || 0, deaths: +r.deaths || 0, hours: +r.hours || 0, farm: +r.farm || 0 };
+      o.kd = o.deaths ? o.kills / o.deaths : o.kills; return o;
+    }));
+  }
+  function normBans(D) {
+    if (D.norm) return D.norm;
+    var now = Date.now();
+    return (D.norm = D.rows.map(function (r) {
+      var at = parseMsk(r.at), un = r.until ? parseMsk(r.until) : null;
+      return { name: String(r.name || '—'), steamid: String(r.steamid || ''), avatar: r.avatar || '', reason: String(r.reason || ''), at: at, until: un, active: !un || un.getTime() > now };
+    }).sort(function (a, b) { return (b.at ? b.at.getTime() : 0) - (a.at ? a.at.getTime() : 0); }));
+  }
+  function banTerm(r) { return !r.until ? 'Навсегда' : (r.active ? 'до ' : 'истёк ') + shortDate(r.until); }
+  // номера страниц: первая, последняя, текущая и соседние, между ними «…»
+  function pagerHtml(page, pages) {
+    if (pages < 2) return '';
+    var nums = [], add = function (n) { if (n >= 1 && n <= pages && nums.indexOf(n) < 0) nums.push(n); };
+    add(1); add(page - 1); add(page); add(page + 1); add(pages);
+    if (page <= 3) add(2), add(3), add(4);
+    if (page >= pages - 2) add(pages - 1), add(pages - 2), add(pages - 3);
+    nums.sort(function (a, b) { return a - b; });
+    var h = '<button type="button" class="xr-pager__arr" data-p="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + ' aria-label="Предыдущая страница">' + icon('chevL') + '</button>';
+    nums.forEach(function (n, i) {
+      if (i && n - nums[i - 1] > 1) h += '<span class="xr-pager__gap" aria-hidden="true">…</span>';
+      h += '<button type="button" class="xr-pager__n" data-p="' + n + '"' + (n === page ? ' aria-current="page"' : '') + ' aria-label="Страница ' + n + '">' + n + '</button>';
+    });
+    return h + '<button type="button" class="xr-pager__arr" data-p="' + (page + 1) + '"' + (page >= pages ? ' disabled' : '') + ' aria-label="Следующая страница">' + icon('chevR') + '</button>';
   }
   function renderPage(k, box) {
     var D = PG.data[k], st = PG[k], body = box.querySelector('.xr-page__body');
-    var sub = box.querySelector('.xr-page__sub'), more = box.querySelector('.xr-page__more'), note = box.querySelector('.xr-page__note');
+    var sub = box.querySelector('.xr-page__sub'), more = box.querySelector('.xr-pager'), note = box.querySelector('.xr-page__note');
     if (!D) { body.innerHTML = '<p class="xr-page__empty">Загружаем…</p>'; more.hidden = true; return; }
     note.hidden = !D.demo;
     note.textContent = D.demo ? 'Здесь пример данных. Таблица заполнится с сервера, когда подключим плагин статистики.' : '';
@@ -904,44 +956,106 @@
         (r.avatar ? '<img class="xr-t-ava" src="' + esc(r.avatar) + '" alt="" loading="lazy">' : '') +
         '<span class="xr-t-who"><b>' + esc(r.name) + '</b><span>' + esc(r.steamid) + '</span></span></td>';
     };
-    var html, list;
+    var tr = function (r, cls) { return '<tr data-sid="' + esc(r.steamid) + '" tabindex="0" aria-label="Профиль игрока ' + esc(r.name) + '"' + (cls || '') + '>'; };
+    var html, list, from = function () { return (st.page - 1) * PER; };
     if (k === 'stats') {
-      var all = D.rows.map(function (r) {
-        var o = { name: String(r.name || '—'), steamid: String(r.steamid || ''), kills: +r.kills || 0, deaths: +r.deaths || 0, hours: +r.hours || 0, farm: +r.farm || 0 };
-        o.kd = o.deaths ? o.kills / o.deaths : o.kills; return o;
-      }).sort(function (a, b) { return b[st.sort] - a[st.sort] || b.kills - a.kills; });
+      var all = normStats(D).slice().sort(function (a, b) { return b[st.sort] - a[st.sort] || b.kills - a.kills; });
       all.forEach(function (r, i) { r.rank = i + 1; });
       sub.textContent = all.length + ' ' + plural(all.length, 'игрок', 'игрока', 'игроков') + ' за текущий вайп';
       list = all.filter(hit);
+      st.page = Math.max(1, Math.min(st.page, Math.ceil(list.length / PER) || 1));
       var cell = function (c, r) {
         var v = c[0] === 'kd' ? r.kd.toFixed(2).replace('.', ',') : c[0] === 'hours' ? fmtN(r.hours) + ' ч' : fmtN(r[c[0]]);
         return '<td class="xr-t-num' + (c[0] === st.sort ? ' is-on' : '') + '" data-label="' + c[1] + '">' + v + '</td>';
       };
       html = '<table class="xr-table xr-table--stats"><thead><tr><th scope="col">Игрок</th>' + STAT_COLS.map(function (c) {
           return '<th scope="col" class="xr-t-num' + (c[0] === st.sort ? ' is-on" aria-sort="descending' : '') + '">' + c[1] + '</th>';
-        }).join('') + '</tr></thead><tbody>' + list.slice(0, st.shown).map(function (r) {
-          return '<tr' + (r.rank <= 3 ? ' class="is-top" data-rank="' + r.rank + '"' : '') + '>' + who(r, r.rank) + STAT_COLS.map(function (c) { return cell(c, r); }).join('') + '</tr>';
+        }).join('') + '</tr></thead><tbody>' + list.slice(from(), from() + PER).map(function (r) {
+          return tr(r, r.rank <= 3 ? ' class="is-top" data-rank="' + r.rank + '"' : '') + who(r, r.rank) + STAT_COLS.map(function (c) { return cell(c, r); }).join('') + '</tr>';
         }).join('') + '</tbody></table>';
     } else {
-      var now = Date.now();
-      var rows = D.rows.map(function (r) {
-        var at = parseMsk(r.at), un = r.until ? parseMsk(r.until) : null;
-        return { name: String(r.name || '—'), steamid: String(r.steamid || ''), avatar: r.avatar || '', reason: String(r.reason || ''), at: at, until: un, active: !un || un.getTime() > now };
-      }).sort(function (a, b) { return (b.at ? b.at.getTime() : 0) - (a.at ? a.at.getTime() : 0); });
+      var rows = normBans(D);
       var act = rows.filter(function (r) { return r.active; }).length;
       sub.textContent = 'Действуют ' + act + ' из ' + rows.length;
       list = rows.filter(function (r) { return hit(r) && (st.only === 'all' || (st.only === 'active') === r.active); });
+      st.page = Math.max(1, Math.min(st.page, Math.ceil(list.length / PER) || 1));
       html = '<table class="xr-table xr-table--bans"><thead><tr><th scope="col">Игрок</th><th scope="col">Причина</th><th scope="col">Срок</th><th scope="col">Выдан</th></tr></thead><tbody>' +
-        list.slice(0, st.shown).map(function (r) {
-          var term = !r.until ? 'Навсегда' : (r.active ? 'до ' : 'истёк ') + shortDate(r.until);
-          return '<tr' + (r.active ? '' : ' class="is-over"') + '>' + who(r) +
+        list.slice(from(), from() + PER).map(function (r) {
+          var term = banTerm(r);
+          return tr(r, r.active ? '' : ' class="is-over"') + who(r) +
             '<td class="xr-t-reason">' + esc(r.reason || '—') + '</td>' +
             '<td class="xr-t-term' + (r.until ? '' : ' is-perm') + '"><span>' + term + '</span></td>' +
             '<td class="xr-t-at" data-label="Выдан">' + (r.at ? shortDate(r.at) : '—') + '</td></tr>';
         }).join('') + '</tbody></table>';
     }
     body.innerHTML = list.length ? html : '<p class="xr-page__empty">' + (st.q ? 'Никого не нашли по запросу «' + esc(st.q) + '».' : 'Пока пусто.') + '</p>';
-    more.hidden = list.length <= st.shown;
+    var pages = Math.ceil(list.length / PER);
+    more.innerHTML = pagerHtml(st.page, pages);
+    more.hidden = pages < 2;
+  }
+
+  // ---------- профиль игрока: окно поверх раздела ----------
+  var PROF = { sid: '', dlg: null };
+  function openProfile(sid) {
+    if (!sid) return;
+    PROF.sid = sid;
+    if (!PROF.dlg) {
+      PROF.dlg = el('<dialog class="xr-prof" aria-labelledby="xr-prof-h"><div class="xr-prof__in"></div></dialog>');
+      document.body.appendChild(PROF.dlg);
+      PROF.dlg.addEventListener('close', function () { PROF.sid = ''; document.documentElement.classList.remove('xr-prof-on'); });
+      // клик по затемнению вокруг окна закрывает
+      PROF.dlg.addEventListener('click', function (e) {
+        if (e.target === PROF.dlg) PROF.dlg.close();
+        if (e.target.closest('[data-xr-close]')) PROF.dlg.close();
+        var c = e.target.closest('.xr-prof__sid');
+        if (c) copy(PROF.sid, function () {
+          c.setAttribute('data-state', 'copied'); c.querySelector('.xr-i').outerHTML = icon('check');
+          setTimeout(function () { c.removeAttribute('data-state'); var i = c.querySelector('.xr-i'); if (i) i.outerHTML = icon('copy'); }, 1600);
+        }, function () { toast('SteamID: ' + PROF.sid); });
+      });
+    }
+    // баны нужны и на странице статистики: подгружаем, окно обновится само
+    if (XR.pages.bans) loadPage('bans');
+    renderProfile();
+    if (!PROF.dlg.open) { document.documentElement.classList.add('xr-prof-on'); PROF.dlg.showModal(); }
+  }
+  function renderProfile() {
+    var sid = PROF.sid, D = PROF.dlg && PROF.dlg.querySelector('.xr-prof__in');
+    if (!sid || !D) return;
+    var SD = PG.data.stats, BD = PG.data.bans;
+    var stats = SD && !SD.error ? normStats(SD) : [], bans = BD && !BD.error ? normBans(BD) : [];
+    var st = null, sorted = stats.slice().sort(function (a, b) { return b.kills - a.kills; });
+    sorted.some(function (r, i) { if (r.steamid === sid) { st = r; st.place = i + 1; return true; } });
+    var my = bans.filter(function (r) { return r.steamid === sid; });
+    var base = st || my[0] || { name: sid, steamid: sid };
+    var ava = base.avatar || (my[0] && my[0].avatar) || '';
+    var act = my.filter(function (r) { return r.active; }).length;
+    var status = !BD ? '' : act ? '<span class="xr-prof__st is-ban">' + icon('ban') + 'Забанен</span>' : '<span class="xr-prof__st is-ok">' + icon('check') + 'Банов нет</span>';
+    if (BD && !act && my.length) status = '<span class="xr-prof__st is-was">' + icon('ban') + 'Баны истекли</span>';
+    var h = '<header class="xr-prof__head">' +
+        (ava ? '<img class="xr-prof__ava" src="' + esc(ava) + '" alt="">' : '<span class="xr-prof__ava xr-prof__ava--l" aria-hidden="true">' + esc((base.name || '?').charAt(0).toUpperCase()) + '</span>') +
+        '<div class="xr-prof__id"><h2 class="xr-prof__name" id="xr-prof-h">' + esc(base.name) + '</h2>' +
+        '<button type="button" class="xr-prof__sid" aria-label="Скопировать SteamID">' + esc(sid) + icon('copy') + '</button>' + status + '</div>' +
+        '<button type="button" class="xr-prof__x" data-xr-close aria-label="Закрыть">' + icon('x') + '</button></header>';
+    if (st) {
+      var tiles = [['Место', '#' + st.place], ['Убийства', fmtN(st.kills)], ['Смерти', fmtN(st.deaths)], ['K/D', st.kd.toFixed(2).replace('.', ',')], ['Добыто', fmtN(st.farm)], ['В игре', fmtN(st.hours) + ' ч']];
+      h += '<section class="xr-prof__sec"><h3 class="xr-prof__h">Статистика за вайп' + (SD.demo ? ' <small>пример данных</small>' : '') + '</h3><ul class="xr-prof__tiles">' +
+        tiles.map(function (t) { return '<li><span>' + t[0] + '</span><b>' + t[1] + '</b></li>'; }).join('') + '</ul></section>';
+    }
+    if (XR.pages.bans) {
+      h += '<section class="xr-prof__sec"><h3 class="xr-prof__h">Баны' + (my.length ? ' <small>' + my.length + '</small>' : '') + '</h3>';
+      if (!BD) h += '<p class="xr-prof__empty">Загружаем…</p>';
+      else if (BD.error) h += '<p class="xr-prof__empty">Не получилось загрузить баны.</p>';
+      else if (!my.length) h += '<p class="xr-prof__empty">У игрока нет банов на сервере.</p>';
+      else h += '<ul class="xr-prof__bans">' + my.map(function (r) {
+        return '<li class="' + (r.active ? 'is-on' : 'is-over') + '"><b>' + esc(r.reason || 'Причина не указана') + '</b>' +
+          '<span>' + banTerm(r) + (r.at ? ' · выдан ' + shortDate(r.at) : '') + '</span></li>';
+      }).join('') + '</ul>';
+      h += '</section>';
+    }
+    h += '<footer class="xr-prof__foot"><a class="xr-prof__steam" data-xr-liquid href="https://steamcommunity.com/profiles/' + encodeURIComponent(sid) + '" target="_blank" rel="noopener noreferrer">' +
+      'Открыть профиль Steam' + icon('ext') + '</a><button type="button" class="xr-prof__close" data-xr-close>Закрыть</button></footer>';
+    D.innerHTML = h;
   }
   function route() {
     var wrap = document.querySelector('.Index-module__wrapper');
