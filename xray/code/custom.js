@@ -19,6 +19,15 @@
     // поэтому меняете бонус в панели — поменяйте и здесь, чтобы сайт не обещал другое. Пусто [] = таблички нет
     bonuses: [['от 250 ₽', '+5%'], ['от 500 ₽', '+10%'], ['от 1000 ₽', '+15%'], ['от 2500 ₽', '+20%']],
 
+    // промокод на плашке под бонусами. Сам код создаётся в панели GameStores (раздел «Промокоды»),
+    // здесь только плашка с объяснением. code: '' = плашки нет
+    promo: {
+      code: 'XSTART',
+      what: 'Скидка 10% на товары',
+      when: '1 раз за вайп',
+      steps: ['Войди через Steam: кнопка «Авторизация»', 'Открой профиль, блок «Использование промокода»', 'Вставь код и подтверди. Скидка применится к покупке']
+    },
+
     // соцсети: порядок = порядок на сайте. Пустой url = плитка видна, но не кликается.
     // discordInvite: код приглашения (из discord.gg/КОД) — по нему показываем, сколько людей в сети
     social: [
@@ -260,6 +269,24 @@
             '<b>' + esc(b[1]) + '</b><span>' + esc(b[0]) + '</span></li>';
         }).join('') + '</ol></section>'));
       watch(box.querySelector('.xr-bonus'));
+    }
+    if (XR.promo && XR.promo.code && !box.querySelector('.xr-promo')) {
+      var P = XR.promo;
+      var pr = el('<section class="xr-promo" aria-label="Промокод">' +
+        '<div class="xr-promo__head"><h2 class="xr-promo__title">Промокод</h2>' + (P.when ? '<span class="xr-promo__when">' + esc(P.when) + '</span>' : '') + '</div>' +
+        '<button type="button" class="xr-promo__code" aria-label="Скопировать промокод ' + esc(P.code) + '"><b>' + esc(P.code) + '</b><span class="xr-promo__copy">' + icon('copy') + '<span>Копировать</span></span></button>' +
+        (P.what ? '<p class="xr-promo__what">' + esc(P.what) + '</p>' : '') +
+        (P.steps && P.steps.length ? '<ol class="xr-promo__steps">' + P.steps.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' : '') +
+        '<a class="xr-promo__go" href="/profile">Ввести в профиле' + icon('arrow') + '</a></section>');
+      var pb = pr.querySelector('.xr-promo__code'), pc = pb.querySelector('.xr-promo__copy');
+      pb.addEventListener('click', function () {
+        copy(P.code, function () {
+          pb.setAttribute('data-state', 'copied'); pc.innerHTML = icon('check') + '<span>Готово</span>';
+          setTimeout(function () { pb.removeAttribute('data-state'); pc.innerHTML = icon('copy') + '<span>Копировать</span>'; }, 1800);
+        }, function () { toast('Промокод: ' + P.code); });
+      });
+      box.appendChild(pr);
+      watch(pr);
     }
   }
   // пункты меню: значки по смыслу ссылки (видны в шторке на телефоне)

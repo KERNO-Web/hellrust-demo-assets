@@ -211,7 +211,7 @@ body::after {
 }
 
 /* общая «стеклянная» панель */
-.xr-dose, .xr-bonus {
+.xr-dose, .xr-bonus, .xr-promo {
   position: relative; border-radius: var(--r-lg); background: var(--xr-glass); border: 1px solid var(--xr-line);
   backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
@@ -299,6 +299,34 @@ body::after {
   a.xr-soc__a:hover .xr-soc__go .xr-i { transform: translateX(4px); }
 }
 
+/* промокод: код как талон с пунктиром, под ним что даёт и три шага */
+.xr-promo { grid-area: promo; display: flex; flex-direction: column; gap: 12px; padding: 18px; color: var(--xr-text); }
+.xr-promo__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.xr-promo__title { margin: 0; font: 700 15px/1.2 var(--xr-display); color: var(--xr-text); }
+.xr-promo__when { padding: 5px 9px; border-radius: 999px; background: rgba(240, 194, 90, .14); font: 600 11.5px/1 var(--xr-ui); color: var(--xr-brass); white-space: nowrap; }
+.xr-promo__code { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 0 12px 0 16px; box-sizing: border-box;
+  border: 1.5px dashed rgba(181, 242, 61, .55); border-radius: 14px; background: rgba(181, 242, 61, .06); cursor: pointer; color: var(--xr-acid);
+  transition: background .2s, border-color .2s; }
+.xr-promo__code:hover { background: rgba(181, 242, 61, .12); border-color: var(--xr-acid); }
+.xr-promo__code:focus-visible { outline: 2px solid var(--xr-acid); outline-offset: 2px; }
+.xr-promo__code b { font: 700 19px/1 var(--xr-display); letter-spacing: .06em; }
+.xr-promo__copy { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border-radius: 9px; background: rgba(255, 255, 255, .06); font: 600 12px/1 var(--xr-ui); color: var(--xr-dim); white-space: nowrap; }
+.xr-promo__copy .xr-i { width: 14px; height: 14px; }
+.xr-promo__code[data-state="copied"] { border-style: solid; border-color: var(--xr-acid); }
+.xr-promo__code[data-state="copied"] .xr-promo__copy { background: var(--xr-acid); color: var(--xr-acid-ink); }
+.xr-promo__what { margin: 0; font: 600 14px/1.3 var(--xr-ui); color: var(--xr-text); }
+.xr-promo__steps { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: xr-step; }
+.xr-promo__steps li { position: relative; padding-left: 30px; font: 500 13px/1.35 var(--xr-ui); color: var(--xr-dim); counter-increment: xr-step; }
+.xr-promo__steps li::before { content: counter(xr-step); position: absolute; left: 0; top: -1px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 7px;
+  background: rgba(181, 242, 61, .12); font: 700 11px/1 var(--xr-display); color: var(--xr-acid); }
+.xr-promo__go { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font: 600 13px/1 var(--xr-ui); color: var(--xr-acid); text-decoration: none; }
+.xr-promo__go .xr-i { width: 15px; height: 15px; transition: transform .2s; }
+@media (min-width: 1180px) { /* узкая боковая колонка */
+  .xr-promo__code { gap: 8px; padding: 0 8px 0 12px; }
+  .xr-promo__code b { font-size: 17px; letter-spacing: .03em; }
+  .xr-promo__copy { gap: 5px; padding: 6px 7px; font-size: 11.5px; }
+}
+.xr-promo__go:hover .xr-i { transform: translateX(3px); }
 /* бонусы: пробирки, жидкость налита по размеру бонуса */
 .xr-bonus { grid-area: bonus; display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; }
 .xr-bonus__title { margin: 0; font: 700 15px/1.2 var(--xr-display); color: var(--xr-text); }
@@ -736,7 +764,7 @@ body::after {
 }
 /* ---------- колонки не помещаются: соцсети строкой над витриной, под ними сервер и бонусы ---------- */
 @media (max-width: 1179px) {
-  #root > :is(.Index-module__wrapper, .Support-module__wrapper) { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "soc soc" "dose bonus" "shop shop"; gap: 14px; }
+  #root > :is(.Index-module__wrapper, .Support-module__wrapper) { grid-template-columns: minmax(0, 1fr) 300px; grid-template-areas: "soc soc" "dose bonus" "promo promo" "shop shop"; gap: 14px; }
   .xr-side { display: contents; }
   .Index-module__wrapper > .Shop-module__wrapper { margin-top: 18px; }
 }
@@ -765,7 +793,7 @@ body::after {
   .Header-module__logo::before { width: 40px; height: 40px; }
   .xr-top .PlayerMenu-module__wrapper > .PlayerMenu-module__loginLink { height: 40px; padding: 0 13px; font: 700 13px/1 var(--xr-ui); margin-left: auto; white-space: nowrap; }
   .xr-hero { padding-top: 14px; }
-  #root > :is(.Index-module__wrapper, .Support-module__wrapper) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "soc" "dose" "bonus" "shop"; gap: 10px; padding-top: 10px; }
+  #root > :is(.Index-module__wrapper, .Support-module__wrapper) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "soc" "dose" "bonus" "promo" "shop"; gap: 10px; padding-top: 10px; }
   .Index-module__wrapper > .Shop-module__wrapper { margin-top: 18px; }
   .xr-hero .Banner-module__img { aspect-ratio: 4 / 3; object-position: 50% 50%; }
   .xr-bfx__img { background-position: 50% 50%; }
@@ -958,11 +986,11 @@ html[data-xr-scrolled] .xr-top .Header-module__wrapper { height: 64px; }
 }
 :root .TicketThemeInput-module__input::placeholder, :root .TicketMessageTextArea-module__textarea::placeholder { color: var(--xr-mute); opacity: 1; }
 @media (max-width: 1179px) {
-  #root > .Support-module__wrapper { grid-template-areas: "shop shop" "soc soc" "dose bonus"; }
+  #root > .Support-module__wrapper { grid-template-areas: "shop shop" "soc soc" "dose bonus" "promo promo"; }
   #root > .Support-module__wrapper > .SupportContent-module__wrapper { margin-bottom: 10px; }
 }
 @media (max-width: 767px) {
-  #root > .Support-module__wrapper { grid-template-areas: "shop" "soc" "dose" "bonus"; }
+  #root > .Support-module__wrapper { grid-template-areas: "shop" "soc" "dose" "bonus" "promo"; }
   :root .SupportContent-module__wrapper { padding: 16px; }
   :root .SupportContent-module__wrapper > .boxHeader { min-height: 0; font-size: 19px; margin-bottom: 14px; }
   :root .TicketsMenu-module__wrapper { margin: 0 0 14px; }
@@ -1051,11 +1079,11 @@ th.xr-t-num.is-on { color: var(--xr-acid); }
   .Index-module__wrapper > .xr-page { margin-top: 24px; margin-bottom: 56px; }
 }
 @media (max-width: 1179px) {
-  html.xr-page-on #root > .Index-module__wrapper { grid-template-areas: "shop shop" "soc soc" "dose bonus"; }
+  html.xr-page-on #root > .Index-module__wrapper { grid-template-areas: "shop shop" "soc soc" "dose bonus" "promo promo"; }
 }
 /* телефон: строка таблицы — карточка */
 @media (max-width: 767px) {
-  html.xr-page-on #root > .Index-module__wrapper { grid-template-areas: "shop" "soc" "dose" "bonus"; }
+  html.xr-page-on #root > .Index-module__wrapper { grid-template-areas: "shop" "soc" "dose" "bonus" "promo"; }
   .Index-module__wrapper > .xr-page { padding: 16px; }
   .xr-page__title { font-size: 19px; }
   .xr-seg { width: 100%; overflow-x: auto; scrollbar-width: none; }
