@@ -126,6 +126,13 @@
     }
   }
   // светлый цвет (белый, жёлтый) — на нём тёмный текст
+  // цвет привилегии из описания; пусто или слишком тёмный для нашего фона — значит штатный белый
+  function ownColor(c) {
+    if (!c) return '';
+    var h = c.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
+    var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
+    return (r * 299 + g * 587 + b * 114) / 1000 < 40 ? '' : c;
+  }
   function isLight(hex) {
     var h = hex.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
     var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
@@ -259,7 +266,7 @@
         '<span class="xr-dose__total"><i class="xr-live" aria-hidden="true"></i>Онлайн: <b class="xr-mon__total">…</b></span></div><div class="xr-mon__list"></div></section>'));
       watch(box.querySelector('.xr-dose'));
       if (MON) renderMon(); else loadMon();
-      if (!hero.t) hero.t = setInterval(function () { if (!document.hidden) loadMon(); }, 60e3);
+      if (!hero.t) hero.t = setInterval(function () { if (!document.hidden) loadMon(); }, 30e3);
     }
     if (XR.bonuses.length && !box.querySelector('.xr-bonus')) {
       var top = XR.bonuses.length;
@@ -490,11 +497,13 @@
       var m = p && p.meta, old = card.querySelector('.xr-pc'), oldD = card.querySelector('.xr-days');
       if (old) old.remove();
       if (oldD) oldD.remove();
-      card.removeAttribute('data-level'); card.removeAttribute('data-top');
+      card.removeAttribute('data-level'); card.removeAttribute('data-top'); card.removeAttribute('data-xr-plain');
       card.style.removeProperty('--c'); card.style.removeProperty('--ink');
       if (kind !== 'priv' || !p) return;
-      var c = (m && m.color) || '#b6ff3b', lvl = (m && m.level) || 0;
+      // своего цвета нет — название белое, свечение и рамка остаются фирменными
+      var own = ownColor(m && m.color), c = own || '#b6ff3b', lvl = (m && m.level) || 0;
       card.style.setProperty('--c', c);
+      if (!own) card.setAttribute('data-xr-plain', '');
       if (isLight(c)) card.style.setProperty('--ink', '#0c1404');
       if (lvl) card.setAttribute('data-level', String(lvl));
       if (lvl && lvl >= (XR.levels || 4)) card.setAttribute('data-top', ''); else card.removeAttribute('data-top');
@@ -575,7 +584,8 @@
   }
   function perkVal(v) {
     var m = String(v).match(/^(.*?)\s+(#[0-9a-f]{6}|#[0-9a-f]{3})$/i);
-    return m ? '<span class="xr-perk__val" style="color:' + m[2] + '">' + esc(m[1]) + '</span>' : '<span class="xr-perk__val">' + esc(v) + '</span>';
+    var c = m && ownColor(m[2]);
+    return m ? '<span class="xr-perk__val' + (c ? ' is-own' : '') + '"' + (c ? ' style="color:' + c + '"' : '') + '>' + esc(m[1]) + '</span>' : '<span class="xr-perk__val">' + esc(v) + '</span>';
   }
   // у товара один сервер — выбор сервера в окне не показываем
   function oneServer() {
@@ -600,8 +610,8 @@
     m.classList.toggle('xr-modal-perks', has);
     if (!has) { m.removeAttribute('data-xr-perks'); return; }
     m.setAttribute('data-xr-perks', id);
-    var c = meta.color || '#b6ff3b';
-    var head = el('<div class="xr-phead" style="--c:' + esc(c) + (isLight(c) ? ';--ink:#0c1404' : '') + '">' +
+    var own = ownColor(meta.color), c = own || '#b6ff3b';
+    var head = el('<div class="xr-phead"' + (own ? '' : ' data-xr-plain') + ' style="--c:' + esc(c) + (isLight(c) ? ';--ink:#0c1404' : '') + '">' +
       '<img class="xr-phead__img" src="' + esc(p.img || XR.logo) + '" alt="">' +
       '<div class="xr-phead__info">' + (meta.level ? meter(meta.level) : '') +
       '<h2 class="xr-phead__title"' + (bareName(p).length > 9 ? ' data-long' : '') + '>' + esc(bareName(p)) + '</h2>' +
