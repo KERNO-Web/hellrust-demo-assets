@@ -126,12 +126,13 @@
     }
   }
   // светлый цвет (белый, жёлтый) — на нём тёмный текст
-  // цвет привилегии из описания; пусто или слишком тёмный для нашего фона — значит штатный белый
-  function ownColor(c) {
-    if (!c) return '';
-    var h = c.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
+  // цвет привилегии из описания; пусто — значит штатный белый
+  function ownColor(c) { return c && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c) ? c : ''; }
+  // очень тёмный цвет (чёрный): текст этим цветом, но со светлым ореолом, а рамка и свечение остаются фирменными
+  function isDark(hex) {
+    var h = hex.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
     var r = parseInt(h.substr(0, 2), 16), g = parseInt(h.substr(2, 2), 16), b = parseInt(h.substr(4, 2), 16);
-    return (r * 299 + g * 587 + b * 114) / 1000 < 40 ? '' : c;
+    return (r * 299 + g * 587 + b * 114) / 1000 < 40;
   }
   function isLight(hex) {
     var h = hex.replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
@@ -484,6 +485,9 @@
       watch(card);
       card.style.setProperty('--j', String(k++ % 2));
       var p = productOf(card);
+      // во вкладке «Все» товары идут по категориям в порядке вкладок
+      var ord = p && CAT.catName[p.categoryId] != null ? catOrder(CAT.catName[p.categoryId]) : 999;
+      if (card.style.order !== String(ord)) card.style.order = String(ord);
       var key = p ? String(p.id) : '';
       if (card.getAttribute('data-xr-id') === key && (!p || !p.meta || card.querySelector('.xr-pc'))) return;
       if (card.getAttribute('data-xr-id') !== key) {
@@ -497,23 +501,34 @@
       var m = p && p.meta, old = card.querySelector('.xr-pc'), oldD = card.querySelector('.xr-days');
       if (old) old.remove();
       if (oldD) oldD.remove();
-      card.removeAttribute('data-level'); card.removeAttribute('data-top'); card.removeAttribute('data-xr-plain');
-      card.style.removeProperty('--c'); card.style.removeProperty('--ink');
+      card.removeAttribute('data-level'); card.removeAttribute('data-top'); card.removeAttribute('data-xr-plain'); card.removeAttribute('data-xr-dark');
+      card.style.removeProperty('--c'); card.style.removeProperty('--ink'); card.style.removeProperty('--own');
       if (kind !== 'priv' || !p) return;
       // своего цвета нет — название белое, свечение и рамка остаются фирменными
-      var own = ownColor(m && m.color), c = own || '#b6ff3b', lvl = (m && m.level) || 0;
+      var own = ownColor(m && m.color), dark = own && isDark(own), c = own && !dark ? own : '#b6ff3b', lvl = (m && m.level) || 0;
       card.style.setProperty('--c', c);
       if (!own) card.setAttribute('data-xr-plain', '');
+      if (dark) { card.setAttribute('data-xr-dark', ''); card.style.setProperty('--own', own); }
       if (isLight(c)) card.style.setProperty('--ink', '#0c1404');
       if (lvl) card.setAttribute('data-level', String(lvl));
       if (lvl && lvl >= (XR.levels || 4)) card.setAttribute('data-top', ''); else card.removeAttribute('data-top');
       card.appendChild(el('<div class="xr-pc" aria-hidden="true">' + (lvl ? meter(lvl) : '') +
         '<span class="xr-pc__name"' + (bareName(p).length > 9 ? ' data-long' : '') + '>' + esc(bareName(p)) + '</span>' +
-        (m && m.term ? '<span class="xr-pc__term">' + esc(m.term) + '</span>' : '') +
         '<span class="xr-pc__more">Что внутри' + icon('arrow') + '</span></div>'));
       // справа сверху — полоска, при наведении «На 7 дней»
       if (m && m.term) card.appendChild(el('<span class="xr-days" aria-hidden="true"><span>' + esc(/^\d/.test(m.term) ? 'На ' + m.term : m.term) + '</span></span>'));
     });
+  }
+  var CATORD = null;
+  function catOrder(name) {
+    if (!CATORD) {
+      var tabs = document.querySelectorAll('.Categories-module__category');
+      if (!tabs.length) return 999;
+      CATORD = {};
+      tabs.forEach(function (b, i) { CATORD[(b.textContent || '').trim().toLowerCase()] = i; });
+    }
+    var i = CATORD[String(name).trim().toLowerCase()];
+    return i == null ? 999 : i;
   }
   function cats() {
     if (!CAT) return;
@@ -585,7 +600,7 @@
   function perkVal(v) {
     var m = String(v).match(/^(.*?)\s+(#[0-9a-f]{6}|#[0-9a-f]{3})$/i);
     var c = m && ownColor(m[2]);
-    return m ? '<span class="xr-perk__val' + (c ? ' is-own' : '') + '"' + (c ? ' style="color:' + c + '"' : '') + '>' + esc(m[1]) + '</span>' : '<span class="xr-perk__val">' + esc(v) + '</span>';
+    return m ? '<span class="xr-perk__val' + (c ? ' is-own' : '') + (c && isDark(c) ? ' is-dark' : '') + '"' + (c ? ' style="color:' + c + '"' : '') + '>' + esc(m[1]) + '</span>' : '<span class="xr-perk__val">' + esc(v) + '</span>';
   }
   // у товара один сервер — выбор сервера в окне не показываем
   function oneServer() {
@@ -610,8 +625,8 @@
     m.classList.toggle('xr-modal-perks', has);
     if (!has) { m.removeAttribute('data-xr-perks'); return; }
     m.setAttribute('data-xr-perks', id);
-    var own = ownColor(meta.color), c = own || '#b6ff3b';
-    var head = el('<div class="xr-phead"' + (own ? '' : ' data-xr-plain') + ' style="--c:' + esc(c) + (isLight(c) ? ';--ink:#0c1404' : '') + '">' +
+    var own = ownColor(meta.color), dark = own && isDark(own), c = own && !dark ? own : '#b6ff3b';
+    var head = el('<div class="xr-phead"' + (own ? '' : ' data-xr-plain') + (dark ? ' data-xr-dark' : '') + ' style="--c:' + esc(c) + (dark ? ';--own:' + esc(own) : '') + (isLight(c) ? ';--ink:#0c1404' : '') + '">' +
       '<img class="xr-phead__img" src="' + esc(p.img || XR.logo) + '" alt="">' +
       '<div class="xr-phead__info">' + (meta.level ? meter(meta.level) : '') +
       '<h2 class="xr-phead__title"' + (bareName(p).length > 9 ? ' data-long' : '') + '>' + esc(bareName(p)) + '</h2>' +

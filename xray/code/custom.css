@@ -670,6 +670,9 @@ body::after {
 .xr-phead__title { margin: 0; font: 800 36px/1 var(--xr-display); letter-spacing: -.01em; text-transform: uppercase; color: var(--c); overflow-wrap: normal; text-shadow: 0 0 30px color-mix(in srgb, var(--c) 45%, transparent); }
 .xr-phead__title[data-long] { font-size: 26px; line-height: 1.1; }
 .xr-phead[data-xr-plain] .xr-phead__title { color: var(--xr-text); text-shadow: none; }
+/* чёрный и очень тёмный цвет из описания: сам цвет плюс светлый ореол, иначе на тёмном фоне не прочитать */
+.Product-module__wrapper[data-xr-dark] .xr-pc__name, .xr-phead[data-xr-dark] .xr-phead__title { color: var(--own); text-shadow: 0 0 1px rgba(241, 245, 230, .9), 0 0 2px rgba(241, 245, 230, .7), 0 0 10px rgba(241, 245, 230, .35); }
+.xr-perk__val.is-own.is-dark { background: rgba(241, 245, 230, .82); text-shadow: none; }
 .xr-phead__row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .xr-chip { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(0, 0, 0, .32); font: 600 13px/1 var(--xr-ui); color: var(--xr-text); }
 .xr-kits-btn {
