@@ -5,9 +5,12 @@
   var XR = {
     // картинки: лого (квадрат), баннер на ПК (широкий) и на телефоне (4:3).
     // Чтобы поменять: загрузите картинку куда угодно (например, в Discord или на imgbb.com), скопируйте прямую ссылку и вставьте между кавычками
-    logo: 'https://cdn.jsdelivr.net/gh/KERNO-Web/hellrust-demo-assets@4c8ab34/xray/logo.webp',
-    banner: 'https://cdn.jsdelivr.net/gh/KERNO-Web/hellrust-demo-assets@4c8ab34/xray/banner-wide.webp',
-    bannerMobile: 'https://cdn.jsdelivr.net/gh/KERNO-Web/hellrust-demo-assets@4c8ab34/xray/banner-mobile.webp',
+    logo: 'https://cdn.jsdelivr.net/gh/KERNO-Web/hellrust-demo-assets@3305970/xray/boloto/logo.webp',
+    banner: 'https://cdn.jsdelivr.net/gh/KERNO-Web/hellrust-demo-assets@3305970/xray/boloto/banner-wide.webp',
+    bannerMobile: 'https://cdn.jsdelivr.net/gh/KERNO-Web/hellrust-demo-assets@3305970/xray/boloto/banner-mobile.webp',
+
+    // заглушка XRAY (атом) у услуг без своей картинки — показываем вместо неё лого
+    oldArt: /\/xray\/privilege\.webp$/,
 
     // подпись под названием магазина в шапке
     tagline: 'Игровой магазин',
@@ -159,11 +162,18 @@
       CAT = c; apply();
     }).catch(function () { loadCatalog.busy = false; });
   }
+  function art(u) { return u && XR.oldArt.test(u) ? XR.logo : u; }
+  function swapArt(root) {
+    (root || document).querySelectorAll('img').forEach(function (im) {
+      var s = im.getAttribute('src');
+      if (s && XR.oldArt.test(s)) { im.setAttribute('data-xr-orig', s); im.setAttribute('src', XR.logo); im.removeAttribute('srcset'); }
+    });
+  }
   function productOf(card) {
     if (!CAT) return null;
     var n = card.querySelector('.Product-module__name'), im = card.querySelector('.Product-module__img');
     var name = n ? n.textContent.trim() : '';
-    return CAT.byKey[name + '|' + (im ? im.getAttribute('src') : '')] || CAT.byName[name.toLowerCase()] || null;
+    return CAT.byKey[name + '|' + (im ? im.getAttribute('data-xr-orig') || im.getAttribute('src') : '')] || CAT.byName[name.toLowerCase()] || null;
   }
 
   // описание товара из админки. Строки:
@@ -411,12 +421,11 @@
       var join = (s.playersJoining || 0) + (s.playersInQueue || 0);
       // «XRAY RUST #1 [ MAX 4 ]»: то, что в квадратных скобках, — меткой рядом с именем
       var nm = String(s.name || '').match(/^(.*?)\s*\[\s*([^\]]+?)\s*\]\s*$/);
-      return '<div class="xr-srv"><p class="xr-srv__name"><span class="xr-srv__ico">' + icon('rad') + '</span><span>' + esc(nm ? nm[1] : s.name) + '</span>' +
-        (nm ? '<span class="xr-srv__tag">' + esc(nm[2]) + '</span>' : '') + '</p>' +
+      return '<div class="xr-srv"><p class="xr-srv__name"><img class="xr-srv__ico" src="' + esc(XR.logo) + '" alt=""><span>' + esc(nm ? nm[1] : s.name) + (nm ? ' <span class="xr-srv__mx">[' + esc(nm[2]) + ']</span>' : '') + '</span></p>' +
         '<p class="xr-srv__row">' + icon('users') + '<b class="xr-srv__on">' + on + '</b><span>из ' + max + ' ' + plural(max, 'игрока', 'игроков', 'игроков') + '</span></p>' +
         '<p class="xr-srv__row">' + icon('join') + '<span class="xr-srv__q">Подключаются — ' + join + '</span></p>' +
         '<div class="xr-bar" aria-hidden="true"><i class="xr-bar__val" data-v="' + pct.toFixed(1) + '"' + (first ? '' : ' style="width:' + pct.toFixed(1) + '%"') + '></i></div>' +
-        '<button type="button" class="xr-copy" data-xr-liquid data-i="' + i + '">' + icon('copy') + '<span>Подключиться</span></button></div>';
+        '<button type="button" class="xr-copy" data-i="' + i + '"><span>Скопировать коннект</span>' + icon('copy') + '</button></div>';
     }).join('');
     // полоса наливается, когда блок сервера виден на экране
     if (first && box.hasAttribute('data-xr-seen')) requestAnimationFrame(function () { requestAnimationFrame(fillBars); });
@@ -424,8 +433,8 @@
       b.addEventListener('click', function () {
         var s = list[+b.getAttribute('data-i')], txt = s.connect || ('connect ' + s.ip + ':' + s.port);
         copy(txt, function () {
-          b.setAttribute('data-state', 'copied'); b.innerHTML = icon('check') + '<span>Вставь в F1</span>';
-          setTimeout(function () { b.removeAttribute('data-state'); b.innerHTML = icon('copy') + '<span>Подключиться</span>'; }, 1800);
+          b.setAttribute('data-state', 'copied'); b.innerHTML = '<span>Скопировано, вставь в F1</span>' + icon('check');
+          setTimeout(function () { b.removeAttribute('data-state'); b.innerHTML = '<span>Скопировать коннект</span>' + icon('copy'); }, 2200);
         }, function () { toast('Не получилось скопировать: ' + txt); });
       });
     });
@@ -502,18 +511,22 @@
       if (old) old.remove();
       if (oldD) oldD.remove();
       card.removeAttribute('data-level'); card.removeAttribute('data-top'); card.removeAttribute('data-xr-plain'); card.removeAttribute('data-xr-dark');
+      card.removeAttribute('data-xr-bare');
       card.style.removeProperty('--c'); card.style.removeProperty('--ink'); card.style.removeProperty('--own');
       if (kind !== 'priv' || !p) return;
       // своего цвета нет — название белое, свечение и рамка остаются фирменными
-      var own = ownColor(m && m.color), dark = own && isDark(own), c = own && !dark ? own : '#b6ff3b', lvl = (m && m.level) || 0;
+      var own = ownColor(m && m.color), dark = own && isDark(own), c = own && !dark ? own : '#12e89a', lvl = (m && m.level) || 0;
       card.style.setProperty('--c', c);
       if (!own) card.setAttribute('data-xr-plain', '');
       if (dark) { card.setAttribute('data-xr-dark', ''); card.style.setProperty('--own', own); }
       if (isLight(c)) card.style.setProperty('--ink', '#0c1404');
       if (lvl) card.setAttribute('data-level', String(lvl));
       if (lvl && lvl >= (XR.levels || 4)) card.setAttribute('data-top', ''); else card.removeAttribute('data-top');
+      // у привилегий (свой цвет или срок) названия на плитке нет, как у Time Rust; у услуг остаётся
+      var bare = own || (m && m.term);
+      if (bare) card.setAttribute('data-xr-bare', ''); else card.removeAttribute('data-xr-bare');
       card.appendChild(el('<div class="xr-pc" aria-hidden="true">' + (lvl ? meter(lvl) : '') +
-        '<span class="xr-pc__name"' + (bareName(p).length > 9 ? ' data-long' : '') + '>' + esc(bareName(p)) + '</span>' +
+        (bare ? '' : '<span class="xr-pc__name"' + (bareName(p).length > 9 ? ' data-long' : '') + '>' + esc(bareName(p)) + '</span>') +
         '<span class="xr-pc__more">Что внутри' + icon('arrow') + '</span></div>'));
       // справа сверху — полоска, при наведении «На 7 дней»
       if (m && m.term) card.appendChild(el('<span class="xr-days" aria-hidden="true"><span>' + esc(/^\d/.test(m.term) ? 'На ' + m.term : m.term) + '</span></span>'));
@@ -625,9 +638,9 @@
     m.classList.toggle('xr-modal-perks', has);
     if (!has) { m.removeAttribute('data-xr-perks'); return; }
     m.setAttribute('data-xr-perks', id);
-    var own = ownColor(meta.color), dark = own && isDark(own), c = own && !dark ? own : '#b6ff3b';
+    var own = ownColor(meta.color), dark = own && isDark(own), c = own && !dark ? own : '#12e89a';
     var head = el('<div class="xr-phead"' + (own ? '' : ' data-xr-plain') + (dark ? ' data-xr-dark' : '') + ' style="--c:' + esc(c) + (dark ? ';--own:' + esc(own) : '') + (isLight(c) ? ';--ink:#0c1404' : '') + '">' +
-      '<img class="xr-phead__img" src="' + esc(p.img || XR.logo) + '" alt="">' +
+      '<img class="xr-phead__img" src="' + esc(art(p.img) || XR.logo) + '" alt="">' +
       '<div class="xr-phead__info">' + (meta.level ? meter(meta.level) : '') +
       '<h2 class="xr-phead__title"' + (bareName(p).length > 9 ? ' data-long' : '') + '>' + esc(bareName(p)) + '</h2>' +
       '<div class="xr-phead__row">' + (meta.term ? '<span class="xr-chip">' + esc(meta.term) + '</span>' : '') +
@@ -652,7 +665,7 @@
   var COARSE = window.matchMedia('(hover: none)');
   var FX = (function () {
     var cv, g, W = 0, H = 0, motes = [], sparks = [], P = { x: -1e4, y: -1e4 }, hot = null, raf = 0;
-    var LIME = '181,242,61', BRASS = '240,194,90', MINT = '143,232,160';
+    var LIME = '18,232,154', BRASS = '240,194,90', MINT = '143,232,160';
     function rnd(a, b) { return a + Math.random() * (b - a); }
     function mote(any) {
       var k = Math.random();
@@ -694,7 +707,6 @@
     }
     function draw(t) {
       g.clearRect(0, 0, W, H);
-      trefoil(t);
       g.globalCompositeOperation = 'lighter';
       var near = P.x > -1e3;
       if (near) {
@@ -765,7 +777,7 @@
   })();
   function rgb(hex) {
     var h = String(hex || '').replace('#', ''); if (h.length === 3) h = h.replace(/./g, '$&$&');
-    return /^[0-9a-f]{6}$/i.test(h) ? [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }).join(',') : '181,242,61';
+    return /^[0-9a-f]{6}$/i.test(h) ? [0, 2, 4].map(function (i) { return parseInt(h.substr(i, 2), 16); }).join(',') : '18,232,154';
   }
 
   // ---------- курсор: наклон и блик привилегий, заливка соцсетей ----------
@@ -795,7 +807,7 @@
   // после «Купить» от кнопки разлетается сноп искр
   function wave(x, y) {
     if (RM.matches) return;
-    FX.burst(x, y, '181,242,61', 70);
+    FX.burst(x, y, '18,232,154', 70);
   }
   function press(e) {
     var t = e.target && e.target.closest ? e.target : null;
@@ -1133,6 +1145,7 @@
     route();
     support();
     loadCatalog();
+    swapArt();
     prices();
     cards();
     cats();
