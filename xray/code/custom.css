@@ -7,22 +7,22 @@
 @property --xr-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 
 :root {
-  --xr-bg: #06120a;
-  --xr-bg-2: #0a1c10;
-  --xr-card: rgba(13, 33, 19, .84);
-  --xr-card-2: rgba(20, 46, 26, .9);
-  --xr-glass: rgba(10, 28, 16, .58);
-  --xr-glass-solid: rgba(10, 27, 15, .8);
+  --xr-bg: #0f100f;
+  --xr-bg-2: #161716;
+  --xr-card: rgba(28, 30, 28, .84);
+  --xr-card-2: rgba(36, 38, 36, .9);
+  --xr-glass: rgba(26, 28, 26, .58);
+  --xr-glass-solid: rgba(26, 28, 26, .8);
   --xr-well: rgba(0, 0, 0, .26);
-  --xr-line: rgba(200, 255, 160, .1);
-  --xr-line-2: rgba(200, 255, 160, .2);
+  --xr-line: rgba(255, 255, 255, .08);
+  --xr-line-2: rgba(255, 255, 255, .16);
   --xr-text: #f1f5e6;
-  --xr-dim: #c9d4b9;
-  --xr-mute: #97a68a;
+  --xr-dim: #c8cbc4;
+  --xr-mute: #92968f;
   --xr-acid: #b5f23d;
   --xr-acid-hi: #e6ffb0;
   --xr-acid-ink: #0b1a05;
-  --xr-glow: rgba(181, 242, 61, .42);
+  --xr-glow: rgba(181, 242, 61, .28);
   --xr-brass: #f0c25a;
   --xr-rust: #c8682e;
   --xr-hazmat: #ff8a3d;
@@ -66,9 +66,8 @@ html body {
 body::before {
   content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none; will-change: transform;
   background:
-    radial-gradient(42% 33% at 20% 27.5%, rgba(150, 230, 50, .14), transparent 70%),
-    radial-gradient(36% 39% at 80% 65%, rgba(60, 200, 150, .12), transparent 70%),
-    radial-gradient(45% 30% at 57.5% 102.5%, rgba(220, 130, 50, .08), transparent 70%);
+    radial-gradient(42% 33% at 20% 27.5%, rgba(150, 230, 50, .06), transparent 70%),
+    radial-gradient(36% 39% at 80% 65%, rgba(255, 255, 255, .025), transparent 70%);
   animation: xr-fog 38s ease-in-out infinite alternate;
 }
 @keyframes xr-fog {
@@ -81,9 +80,8 @@ body::after {
   content: ""; position: fixed; inset: 0; z-index: -3; pointer-events: none; will-change: transform;
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .09 0 0 0 -.045'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(60% 50% at 50% -8%, rgba(120, 200, 40, .26), transparent 70%),
-    radial-gradient(45% 40% at 0% 100%, rgba(200, 104, 46, .2), transparent 70%),
-    radial-gradient(40% 45% at 100% 70%, rgba(40, 170, 130, .13), transparent 70%);
+    radial-gradient(70% 45% at 50% -10%, rgba(120, 200, 40, .16), transparent 70%),
+    linear-gradient(180deg, transparent 40%, rgba(255, 255, 255, .02));
 }
 .xr-fx { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
 .gs-loader { background: var(--xr-bg); }
@@ -116,7 +114,7 @@ body::after {
 /* ---------- шапка ---------- */
 .xr-top {
   order: -1; position: sticky; top: 0; z-index: 48; width: 100%; max-width: none; margin: 0; padding: 0;
-  background: rgba(6, 18, 10, .86);
+  background: rgba(17, 18, 17, .86);
   border-bottom: 1px solid var(--xr-line);
 }
 /* по нижней кромке проходит луч сканера */
@@ -206,7 +204,7 @@ body::after {
 /* снизу обложка уходит в тёмный, сверху мягкий блик */
 .xr-bfx::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 30%, transparent 62%, rgba(6, 18, 10, .55));
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 30%, transparent 62%, rgba(17, 18, 17, .55));
 }
 
 /* общая «стеклянная» панель */
@@ -260,7 +258,7 @@ body::after {
 .xr-soc__a {
   --b: #5865f2; position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; gap: 16px;
   justify-content: space-between; padding: 18px; border-radius: var(--r-lg); color: var(--xr-text); text-decoration: none;
-  background: linear-gradient(150deg, color-mix(in srgb, var(--b) 30%, transparent), rgba(10, 28, 16, .7) 70%);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--b) 30%, transparent), rgba(26, 28, 26, .7) 70%);
   border: 1px solid color-mix(in srgb, var(--b) 40%, transparent);
   transition: transform .4s var(--spring), box-shadow .3s, border-color .3s;
 }
@@ -597,11 +595,11 @@ body::after {
 .ShopFooter-module__link:hover { color: var(--xr-acid); }
 
 /* ---------- окно товара ---------- */
-.ModalLayout-module__wrapper { background: rgba(3, 10, 5, .72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.ModalLayout-module__wrapper { background: rgba(8, 9, 8, .72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .ModalLayout-module__positionWrapper { align-items: center; padding: 24px; }
 .ModalLayout-module__modal {
   position: relative; margin: 0; text-align: left; border-radius: var(--r-lg); overflow: hidden;
-  background: linear-gradient(180deg, #10261a, #0a1c10); border: 1px solid var(--xr-line-2);
+  background: linear-gradient(180deg, #1e201e, #161716); border: 1px solid var(--xr-line-2);
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .9), 0 0 0 1px rgba(0, 0, 0, .4);
   animation: xr-modal .45s var(--ease) backwards;
 }
@@ -628,7 +626,7 @@ body::after {
 .CountSelector-module__input { text-align: center; padding: 0 4px; }
 .CountSelector-module__changeCountBtn { flex: none; width: 46px; background: none; color: var(--xr-dim); transition: background .2s, color .2s; }
 .CountSelector-module__changeCountBtn:hover { color: var(--xr-acid); background: rgba(181, 242, 61, .08); }
-.Selector-module__dropDownList { padding: 6px; border-radius: 14px; background: #10261a; border: 1px solid var(--xr-line-2); box-shadow: 0 20px 40px -16px rgba(0, 0, 0, .8); }
+.Selector-module__dropDownList { padding: 6px; border-radius: 14px; background: #1e201e; border: 1px solid var(--xr-line-2); box-shadow: 0 20px 40px -16px rgba(0, 0, 0, .8); }
 .Selector-module__dropDownItem { border-radius: 10px; background: none; font: 600 14px/1.2 var(--xr-ui); color: var(--xr-text); }
 .Selector-module__dropDownItem:hover { background: rgba(255, 255, 255, .07); color: var(--xr-text); }
 .Selector-module__dropDownList .Selector-module__dropDownItem.Selector-module__active, .Selector-module__dropDownList .Selector-module__dropDownItem.Selector-module__active:hover { background: var(--xr-acid); color: var(--xr-acid-ink); }
@@ -700,12 +698,12 @@ body::after {
 /* свои окна поверх окна товара: наборы и «Подробнее» */
 .xr-dlg {
   position: fixed; inset: 0; margin: auto; height: fit-content; overflow: auto; width: min(580px, calc(100vw - 32px)); max-height: min(86vh, 780px);
-  padding: 0; border: 1px solid var(--xr-line-2); border-radius: var(--r-lg); background: linear-gradient(180deg, #10261a, #0a1c10); color: var(--xr-text);
+  padding: 0; border: 1px solid var(--xr-line-2); border-radius: var(--r-lg); background: linear-gradient(180deg, #1e201e, #161716); color: var(--xr-text);
   box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .9);
 }
-.xr-dlg::backdrop { background: rgba(3, 10, 5, .6); }
+.xr-dlg::backdrop { background: rgba(8, 9, 8, .6); }
 .xr-dlg[open] { animation: xr-modal .4s var(--ease) backwards; }
-.xr-dlg__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 22px 16px; background: #10261a; border-bottom: 1px solid var(--xr-line); }
+.xr-dlg__head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 22px 16px; background: #1e201e; border-bottom: 1px solid var(--xr-line); }
 .xr-dlg__title { margin: 0; font: 700 18px/1.2 var(--xr-display); letter-spacing: -.01em; }
 .xr-dlg__x { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; cursor: pointer; background: rgba(255, 255, 255, .07); color: var(--xr-dim); transition: background .2s, color .2s, transform .3s var(--spring); }
 .xr-dlg__x:hover { color: #fff; background: var(--xr-poppy); transform: rotate(90deg); }
@@ -744,7 +742,7 @@ body::after {
 .Toasts-module__wrapper { z-index: 100001; }
 
 /* ---------- шторка меню (бургер) ---------- */
-.PlayerMenuMobile-module__menu { background: #0a1c10; border-left: 1px solid var(--xr-line); color: var(--xr-text); box-shadow: -30px 0 60px -20px rgba(0, 0, 0, .8); }
+.PlayerMenuMobile-module__menu { background: #161716; border-left: 1px solid var(--xr-line); color: var(--xr-text); box-shadow: -30px 0 60px -20px rgba(0, 0, 0, .8); }
 .PlayerMenuMobile-module__header { display: flex; align-items: center; justify-content: space-between; height: 64px; padding: 0 18px; margin: 0; background: none; border: 0; border-bottom: 1px solid var(--xr-line); font: 700 16px/1 var(--xr-display); color: var(--xr-text); }
 .PlayerMenuMobile-module__header .CrosseCloseBtn-module__line { background: var(--xr-dim); }
 .PlayerMenuMobile-module__body { padding: 18px 16px max(28px, env(safe-area-inset-bottom)); background: none; }
@@ -834,7 +832,7 @@ body::after {
 .xr-io .xr-bonus:not([data-xr-seen]) .xr-tube__liq, .xr-io .xr-bonus:not([data-xr-seen]) .xr-tube__b { animation-play-state: paused; }
 /* при прокрутке шапка плотнее и ниже */
 .xr-top .Header-module__wrapper { transition: height .35s var(--ease); }
-html[data-xr-scrolled] .xr-top { background: rgba(6, 18, 10, .94); }
+html[data-xr-scrolled] .xr-top { background: rgba(17, 18, 17, .94); }
 html[data-xr-scrolled] .xr-top .Header-module__wrapper { height: 64px; }
 
 /* ---------- телефон и планшет: наведения нет, эффекты на прокрутку и касание ---------- */
@@ -884,7 +882,7 @@ html[data-xr-scrolled] .xr-top .Header-module__wrapper { height: 64px; }
   .xr-top::after { display: none; }
   .xr-top .Header-module__wrapper, html[data-xr-scrolled] .xr-top .Header-module__wrapper {
     flex-direction: column; align-items: stretch; gap: 4px; height: auto; max-width: none; padding: 18px 14px 14px;
-    border-radius: var(--r-lg); background: rgba(10, 28, 16, .78); border: 1px solid var(--xr-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+    border-radius: var(--r-lg); background: rgba(26, 28, 26, .78); border: 1px solid var(--xr-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
   }
   .xr-top .Header-module__logoWrapper { padding: 0 4px 16px; margin: 0 0 8px; border-bottom: 1px solid var(--xr-line); }
   .Header-module__logo::before { width: 50px; height: 50px; }
@@ -902,7 +900,7 @@ html[data-xr-scrolled] .xr-top .Header-module__wrapper { height: 64px; }
 /* ---------- поддержка (/support): тикеты GameStores в нашей сетке ----------
    Компьютер: слева шапка-колонка, в центре обращения, справа сервер и бонусы. Уже — обращения первыми, блоки под ними */
 :root .SupportContent-module__wrapper {
-  box-sizing: border-box; padding: 22px; border-radius: var(--r-lg); background: rgba(10, 28, 16, .78); border: 1px solid var(--xr-line);
+  box-sizing: border-box; padding: 22px; border-radius: var(--r-lg); background: rgba(26, 28, 26, .78); border: 1px solid var(--xr-line);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); color: var(--xr-text);
 }
 :root .SupportContent-module__wrapper > .boxHeader { display: flex; align-items: center; min-height: 42px; margin: 0 0 18px; padding: 0; background: none; border: 0; font: 700 22px/1.15 var(--xr-display); letter-spacing: -.01em; color: var(--xr-text); text-transform: none; }
@@ -1022,7 +1020,7 @@ html[data-xr-scrolled] .xr-top .Header-module__wrapper { height: 64px; }
 html.xr-page-on .Index-module__wrapper > .Shop-module__wrapper, html.xr-page-on .xr-hero { display: none; }
 .Index-module__wrapper > .xr-page {
   grid-area: shop; min-width: 0; box-sizing: border-box; padding: 22px; border-radius: var(--r-lg);
-  background: rgba(10, 28, 16, .78); border: 1px solid var(--xr-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); color: var(--xr-text);
+  background: rgba(26, 28, 26, .78); border: 1px solid var(--xr-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05); color: var(--xr-text);
   animation: xr-develop .5s var(--ease) both;
 }
 .xr-page__head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 18px; }
@@ -1203,4 +1201,81 @@ html.xr-prof-on { overflow: hidden; }
   body::before { animation: none; }
   .xr-io .Product-module__wrapper:not([data-xr-seen]) { opacity: 1; }
   .Product-module__wrapper[data-xr-kind="priv"] { transform: none; }
+}
+
+/* ===== Спокойный вид (20.12, по видео клиента) =====
+   Клиент: «очень зелёный сайт, очень яркие анимации» — нужно как у Time Rust: больше серого, при наведении
+   тихо и коротко. Зелёный остаётся акцентом: кнопки, активная вкладка, цвета привилегий */
+.xr-fx { opacity: .4; }
+/* карточки и панели: сверху лёгкий зелёный, книзу графит */
+.Product-module__wrapper { background: linear-gradient(180deg, rgba(181, 242, 61, .045), transparent 55%), var(--xr-card); }
+.Product-module__wrapper[data-xr-kind="priv"] {
+  background: radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--c) 12%, transparent), transparent 70%), var(--xr-card);
+  transform: none;
+}
+.Product-module__wrapper[data-xr-kind="priv"] .Product-module__img { box-shadow: 0 8px 20px -12px var(--c), 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent); }
+.xr-pc__name { text-shadow: none; }
+.xr-meter i.on { box-shadow: none; }
+.xr-days { box-shadow: none; background: color-mix(in srgb, var(--c) 70%, #fff); }
+/* топовая привилегия: рамка её цветом, без бегущего излучения */
+.Product-module__wrapper[data-top], .Product-module__wrapper[data-top][data-xr-in], .Product-module__wrapper[data-top][data-xr-seen] {
+  border: 1px solid color-mix(in srgb, var(--c) 35%, transparent);
+  background: radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--c) 12%, transparent), transparent 70%), var(--xr-card);
+}
+.Product-module__wrapper[data-top] { animation: none; }
+.Product-module__wrapper[data-top][data-xr-in] { animation: xr-develop .4s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 25ms); }
+/* появление: просто проявиться, без вспышки и размытия */
+@keyframes xr-develop { from { opacity: 0; transform: translateY(8px); } }
+/* рентген и луч на привилегиях выключены */
+@keyframes xr-xray { 0%, 100% { filter: none; } }
+@keyframes xr-scan { 0%, 100% { opacity: 0; } }
+.Product-module__wrapper[data-xr-kind="priv"]::before, .Product-module__wrapper[data-xr-kind="priv"]::after { display: none; }
+.Product-module__price::before { display: none; }
+@media (hover: hover) {
+  .Product-module__wrapper:hover, .Product-module__wrapper[data-xr-kind="priv"]:hover {
+    transform: translateY(-3px); border-color: var(--xr-line-2); box-shadow: 0 10px 24px -16px rgba(0, 0, 0, .9);
+    background: linear-gradient(180deg, rgba(181, 242, 61, .06), transparent 55%), var(--xr-card-2);
+  }
+  .Product-module__wrapper[data-xr-kind="priv"]:hover { background: radial-gradient(90% 60% at 50% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 70%), var(--xr-card-2); }
+  .Product-module__wrapper[data-top]:hover { border-color: color-mix(in srgb, var(--c) 55%, transparent); }
+  .Product-module__wrapper:hover .Product-module__img, .Product-module__wrapper[data-xr-kind="priv"]:hover .Product-module__img { transform: scale(1.04); animation: none; }
+  .Product-module__wrapper:hover .Product-module__price { color: var(--xr-text); background: rgba(255, 255, 255, .08); }
+  .Product-module__wrapper:hover .Product-module__oldPrice { color: var(--xr-mute); opacity: 1; }
+  .Product-module__wrapper:hover .xr-days { background: color-mix(in srgb, var(--c) 70%, #fff); }
+}
+.Product-module__wrapper { transition: transform .2s ease, border-color .2s, box-shadow .2s, background .2s; }
+.Product-module__img { transition: transform .25s ease; }
+.Product-module__price { transition: background .2s, color .2s; }
+/* кнопки: вместо пробегающей заливки короткая смена цвета */
+[data-xr-liquid]::before { width: 100%; background: var(--fill, var(--xr-acid-hi)); transform: none; opacity: 0; transition: opacity .2s; }
+@media (hover: hover) { [data-xr-liquid]:hover::before { transform: none; opacity: 1; } }
+[data-xr-liquid]:active::before { transform: none; opacity: 1; }
+/* соцсети: без цветного пузыря, просто чуть светлее */
+.xr-soc__a::before { display: none; }
+.xr-soc__ico { box-shadow: none; }
+@media (hover: hover) {
+  .xr-soc__a:hover { transform: translateY(-2px); box-shadow: none; border-color: var(--xr-line-2); background: var(--xr-card-2); }
+  .xr-soc__a:hover .xr-soc__ico { background: var(--b); color: #fff; }
+  .xr-soc__a:hover .xr-soc__hint { color: var(--xr-dim); }
+  .xr-soc__a:hover .xr-soc__go { background: rgba(255, 255, 255, .08); color: var(--xr-text); }
+}
+.xr-mini:hover { transform: none; box-shadow: none; }
+/* вкладки категорий: иконка не прыгает */
+.Categories-module__category:hover::before { transform: none; }
+/* шапка и лого: без бегущих лучей */
+.xr-top::after { display: none; }
+.Header-module__logo::before { animation: none; background: var(--xr-logo, none) center / cover padding-box, linear-gradient(var(--xr-line-2), var(--xr-line-2)) border-box; box-shadow: none; }
+.xr-table tbody tr:hover td { background: rgba(255, 255, 255, .04); }
+:root .TicketsTable-module__tableData > .TicketsTable-module__tableLine:hover { background: rgba(255, 255, 255, .04); border-color: var(--xr-line-2); }
+/* телефон: касание и прокрутка так же тихо */
+@media (hover: none) {
+  .Product-module__wrapper[data-top][data-xr-in] { animation: none; }
+  .Product-module__wrapper[data-top][data-xr-seen] { animation: xr-develop .4s var(--ease) backwards; animation-delay: calc(var(--j, 0) * 60ms); }
+  .Product-module__wrapper[data-xr-tap]::before { animation: none; }
+  .Product-module__wrapper[data-xr-tap] { border-color: var(--xr-line-2); box-shadow: none; }
+  .Product-module__wrapper[data-xr-tap] .Product-module__img { transform: scale(1.03); }
+  .Product-module__wrapper[data-xr-kind="priv"][data-xr-tap] .Product-module__img { transform: none; animation: none; }
+  .Product-module__wrapper[data-xr-tap] .Product-module__price { color: var(--xr-text); background: rgba(255, 255, 255, .08); }
+  .xr-soc__a[data-xr-tap] .xr-soc__ico { background: var(--b); color: #fff; }
+  .xr-soc__a[data-xr-tap] .xr-soc__go { background: rgba(255, 255, 255, .08); color: var(--xr-text); }
 }

@@ -1097,15 +1097,15 @@
     if (!!k !== root.classList.contains('xr-page-on')) root.classList.toggle('xr-page-on', !!k);
     if (!k) {
       if (box) box.remove();
-      if (PG.title0 && / — XRAY RUST$/.test(document.title)) document.title = PG.title0;
+      if (PG.title0 && / — BOLOTO RUST$/.test(document.title)) document.title = PG.title0;
       return;
     }
     if (!box || box.getAttribute('data-page') !== k) {
       if (box) box.remove();
       box = buildPage(k); wrap.appendChild(box); loadPage(k); renderPage(k, box);
     }
-    var t = XR.pages[k].title + ' — XRAY RUST';
-    if (document.title !== t) { if (!/ — XRAY RUST$/.test(document.title)) PG.title0 = document.title; document.title = t; }
+    var t = XR.pages[k].title + ' — BOLOTO RUST';
+    if (document.title !== t) { if (!/ — BOLOTO RUST$/.test(document.title)) PG.title0 = document.title; document.title = t; }
   }
   // переход по своему пункту меню: на главной меняем только адрес после #, с других страниц уходим на главную
   document.addEventListener('click', function (e) {
